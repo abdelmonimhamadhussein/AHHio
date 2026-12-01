@@ -20,7 +20,7 @@ export const PACKAGES = {
     max_products: 100,
     max_images: 100,
     durationDays: 30,
-    price: 99,
+    price: 75000,
     name: 'Pro',
     features: ['100 صورة', 'ظهور أعلى', 'دعم سريع']
   },
@@ -31,7 +31,7 @@ export const PACKAGES = {
     max_products: 999999,
     max_images: 999999,
     durationDays: 30,
-    price: 199,
+    price: 150000,
     name: 'VIP',
     features: ['صور غير محدودة', 'توثيق متجرك', 'إعلانات ممولة']
   }

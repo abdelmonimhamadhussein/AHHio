@@ -25,8 +25,8 @@ create table if not exists public.plans (
 insert into public.plans (id, name, price, max_products, max_images, commission_percent)
 values
   ('basic', 'مجانية', 0, 10, 10, 15),
-  ('pro', 'Pro', 99, 100, 100, 10),
-  ('vip', 'VIP', 199, 999999, 999999, 5)
+  ('pro', 'Pro', 75000, 100, 100, 10),
+  ('vip', 'VIP', 150000, 999999, 999999, 5)
 on conflict (id) do update set
   name = excluded.name,
   price = excluded.price,
