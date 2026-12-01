@@ -14,6 +14,8 @@ import ScrollToTop from "./components/ScrollToTop";
 const CartPage = lazy(() => import("./components/cart/CartPage"));
 const Login = lazy(() => import("./components/auth/Login"));
 const Register = lazy(() => import("./components/auth/Register"));
+const ForgotPassword = lazy(() => import("./components/auth/ForgotPassword"));
+const ResetPassword = lazy(() => import("./components/auth/ResetPassword"));
 const VendorDashboard = lazy(() => import("./Pages/Vendor/VendorDashboard"));
 const AddProduct = lazy(() => import("./Pages/Vendor/addProduct"));
 const Billing = lazy(() => import("./Pages/Vendor/Billing"));
@@ -49,6 +51,8 @@ export default function App() {
             {/* Auth - مصدر واحد بس */}
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
 
             {/* Redirects للمسارات القديمة - عشان اللينكات القديمة ما تتكسر */}
             <Route path="/Login" element={<Navigate to="/login" replace />} />

@@ -104,6 +104,7 @@ export default function Login() {
         </form>
         <div className="text-center mt-6 text-sm">
           <p>ليس لديك حساب؟ <Link to="/register" className="text-blue-600 font-bold">إنشاء حساب</Link></p>
+          <p className="mt-3"><Link to="/forgot-password" className="text-blue-600 font-bold">نسيت كلمة السر؟ / Forgot Password?</Link></p>
         </div>
       </div>
     </div>
