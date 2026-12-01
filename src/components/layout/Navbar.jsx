@@ -47,7 +47,7 @@ export default function Navbar() {
 
           {user ? (
             <div className='flex items-center gap-2'>
-              {user?.role === 'customer' && (
+              {user?.role === 'user' && (
                 <Link to='/orders' className='rounded border border-white/30 px-2 py-1 text-sm text-white'>طلباتي</Link>
               )}
               {isVendor && (

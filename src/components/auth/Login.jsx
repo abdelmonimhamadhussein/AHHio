@@ -41,7 +41,7 @@ export default function Login() {
         return
       }
 
-      if (profile?.role === "customer") {
+      if (profile?.role === "user") {
         navigate(next === "/orders" ? "/orders" : "/shop")
         return
       }

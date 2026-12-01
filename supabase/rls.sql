@@ -7,7 +7,7 @@ create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   email text,
   name text,
-  role text not null default 'customer' check (role in ('customer', 'vendor', 'admin')),
+  role text not null default 'user' check (role in ('user', 'vendor', 'admin')),
   created_at timestamptz not null default now()
 );
 
@@ -54,6 +54,26 @@ alter table public.profiles add column if not exists theme_color text default '#
 alter table public.profiles add column if not exists vendor_status text default 'pending';
 alter table public.profiles add column if not exists is_vendor_approved boolean not null default false;
 alter table public.profiles add column if not exists requested_plan_id text references public.plans(id);
+
+alter table public.profiles alter column role set default 'user';
+do $$
+declare
+  role_constraint record;
+begin
+  for role_constraint in
+    select conname
+    from pg_constraint
+    where conrelid = 'public.profiles'::regclass
+      and contype = 'c'
+      and pg_get_constraintdef(oid) ilike '%role%'
+  loop
+    execute format('alter table public.profiles drop constraint %I', role_constraint.conname);
+  end loop;
+end;
+$$;
+update public.profiles set role = 'user' where role = 'customer';
+alter table public.profiles
+  add constraint profiles_role_check check (role in ('user', 'vendor', 'admin'));
 
 create table if not exists public.tenants (
   id uuid primary key default gen_random_uuid(),
@@ -260,6 +280,25 @@ as $$
   select exists (select 1 from public.profiles where id = auth.uid() and role = 'admin');
 $$;
 
+create or replace function public.protect_profile_role()
+returns trigger language plpgsql set search_path = public, pg_temp
+as $$
+begin
+  if new.role is distinct from old.role
+     and not public.is_admin()
+     and current_user not in ('postgres', 'supabase_admin', 'service_role') then
+    raise exception 'Only an admin can change a profile role'
+      using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists protect_profile_role on public.profiles;
+create trigger protect_profile_role
+before update of role on public.profiles
+for each row execute procedure public.protect_profile_role();
+
 create or replace function public.owns_tenant(target_tenant uuid)
 returns boolean language sql stable security definer set search_path = public
 as $$
@@ -274,7 +313,7 @@ begin
   values (
     new.id,
     new.email,
-    case when new.raw_user_meta_data->>'role' = 'vendor' then 'vendor' else 'customer' end,
+    'user',
     new.raw_user_meta_data->>'whatsapp',
     case
       when new.raw_user_meta_data->>'plan_id' = 'free' then 'basic'
@@ -319,17 +358,27 @@ drop policy if exists ai_conversations_insert_self on public.ai_conversations;
 create policy ai_conversations_insert_self on public.ai_conversations for insert to authenticated
 with check (user_id = auth.uid());
 
-drop policy if exists profiles_self_access on public.profiles;
-drop policy if exists profiles_select_self on public.profiles;
+do $$
+declare
+  existing_policy record;
+begin
+  for existing_policy in
+    select policyname
+    from pg_policies
+    where schemaname = 'public' and tablename = 'profiles'
+  loop
+    execute format('drop policy %I on public.profiles', existing_policy.policyname);
+  end loop;
+end;
+$$;
+
 create policy profiles_select_self on public.profiles for select to authenticated
 using (id = auth.uid() or public.is_admin());
-drop policy if exists profiles_insert_self on public.profiles;
 create policy profiles_insert_self on public.profiles for insert to authenticated
-with check ((id = auth.uid() and role in ('customer', 'vendor')) or public.is_admin());
-drop policy if exists profiles_update_self on public.profiles;
+with check (id = auth.uid() and role = 'user');
 create policy profiles_update_self on public.profiles for update to authenticated
 using (id = auth.uid() or public.is_admin())
-with check ((id = auth.uid() and role in ('customer', 'vendor')) or public.is_admin());
+with check (id = auth.uid() or public.is_admin());
 revoke update on public.profiles from anon, authenticated;
 grant update (
   full_name, username, avatar_url, phone, city, store_name, store_slug,
@@ -346,6 +395,10 @@ with check (
   public.is_admin()
   or (
     owner_id = auth.uid()
+    and exists (
+      select 1 from public.profiles
+      where id = auth.uid() and role = 'vendor'
+    )
     and plan = coalesce(nullif(auth.jwt()->'user_metadata'->>'plan_id', ''), 'basic')
     and status = 'pending'
     and is_verified = false

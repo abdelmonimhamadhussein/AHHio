@@ -42,27 +42,6 @@ export function AuthProvider({ children }) {
     return () => subscription.unsubscribe();
   }, []);
 
-  const signUpSeller = async (email, password, storeName, whatsapp) => {
-    const { data, error } = await supabase.auth.signUp({ email, password });
-    if (error) throw error;
-
-    const userId = data.user.id;
-    const slug = storeName.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    await supabase.from('profiles').insert({ id: userId, email, role: 'vendor' });
-    const { data: sellerData } = await supabase.from('tenants').insert({
-      owner_id: userId,
-      owner_name: storeName.trim(),
-      store_name: storeName.trim(),
-      slug,
-      whatsapp_number: whatsapp,
-      status: 'active',
-      theme_color: '#0EA5E9',
-      city: 'امدرمان',
-    }).select().single();
-    setSeller(sellerData);
-    return data;
-  };
-
   const signUpCustomer = async (email, password, name) => {
     const { data, error } = await supabase.auth.signUp({ email, password });
     if (error) throw error;
@@ -71,7 +50,6 @@ export function AuthProvider({ children }) {
       id: data.user.id,
       email,
       name,
-      role: 'customer',
     });
     return data;
   };
@@ -92,12 +70,11 @@ export function AuthProvider({ children }) {
     user,
     seller,
     signUpCustomer,
-    signUpSeller,
     loading,
     signIn,
     signOut,
     isSeller: user?.role === 'vendor',
-    isCustomer: user?.role === 'customer',
+    isCustomer: user?.role === 'user',
   };
 
   return (

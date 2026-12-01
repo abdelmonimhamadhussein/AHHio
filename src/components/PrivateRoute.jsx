@@ -9,45 +9,74 @@ export default function PrivateRoute({ children, allowedRoles }) {
   const location = useLocation();
 
   useEffect(() => {
-    const checkUser = async () => {
-      try {
-        const {
-          data: { user: authUser },
-        } = await supabase.auth.getUser();
-
-        if (!authUser) {
+    let active = true;
+    let requestId = 0;
+    const checkUser = async (authUser) => {
+      const currentRequestId = ++requestId;
+      if (!authUser) {
+        if (active) {
           setUser(null);
           setRole(null);
-          return;
+          setLoading(false);
         }
+        return;
+      }
 
-        setUser(authUser);
-
-        const { data: profile } = await supabase
+      if (active) setLoading(true);
+      try {
+        const { data: profile, error: profileError } = await supabase
           .from("profiles")
           .select("role")
           .eq("id", authUser.id)
           .maybeSingle();
+        if (profileError) throw profileError;
 
-        // لو مافي profile لسه، اعتبرو vendor مؤقتاً، عشان يقدر يدخل CreateStore
-        // وما نطردو للـ Home
-        setRole(profile?.role ?? authUser.user_metadata?.role ?? "vendor");
+        if (active && currentRequestId === requestId) {
+          setUser(authUser);
+          setRole(profile?.role ?? null);
+        }
       } catch (error) {
-        setUser(null);
-        setRole(null);
+        console.error("Failed to verify route access:", error);
+        if (active && currentRequestId === requestId) {
+          setUser(null);
+          setRole(null);
+        }
       } finally {
-        setLoading(false);
+        if (active && currentRequestId === requestId) setLoading(false);
       }
     };
 
-    checkUser();
-
-    // لو المستخدم سجل خروج من تاب تاني، حدث الحالة
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
-      if (!session?.user) setRole(null);
+    const initialRequestId = ++requestId;
+    supabase.auth.getUser().then(({ data: { user: authUser }, error }) => {
+      if (error) throw error;
+      if (active && initialRequestId === requestId) return checkUser(authUser);
+    }).catch((error) => {
+      console.error("Failed to verify authentication:", error);
+      if (active && initialRequestId === requestId) {
+        setUser(null);
+        setRole(null);
+        setLoading(false);
+      }
     });
-    return () => subscription.unsubscribe();
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!session?.user) {
+        checkUser(null);
+        return;
+      }
+      requestId += 1;
+      setUser(null);
+      setRole(null);
+      setLoading(true);
+      const sessionRequestId = requestId;
+      setTimeout(() => {
+        if (active && sessionRequestId === requestId) checkUser(session.user);
+      }, 0);
+    });
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   if (loading) return <div className="p-8 text-center">...جاري التحقق من صلاحية الوصول</div>;
@@ -57,16 +86,10 @@ export default function PrivateRoute({ children, allowedRoles }) {
     return <Navigate to={`/login?next=${encodeURIComponent(location.pathname)}`} replace />;
   }
 
-  // لو مافي role محدد، وديهو CreateStore بدل ما تطردو للـ Home
-  // ده للتاجر الجديد
-  if (!role && allowedRoles?.includes("vendor")) {
-    if (location.pathname !== "/vendor/create-store") {
-      return <Navigate to="/vendor/create-store" replace />;
-    }
-    return children;
-  }
-
   if (allowedRoles && !allowedRoles.includes(role)) {
+    if (allowedRoles.includes("admin")) {
+      return <Navigate to="/login" replace />;
+    }
     return <Navigate to="/" replace />;
   }
 

@@ -31,7 +31,6 @@ export default function Register() {
         password,
         options: {
           data: {
-            role: "vendor",
             whatsapp: whatsapp.trim(),
             plan_id: selectedPlanId,
           },
@@ -48,7 +47,7 @@ export default function Register() {
         return
       }
 
-      navigate(`/vendor/create-store?plan=${selectedPlanId}`)
+      navigate("/shop")
     } catch (err) {
       setError(err.message)
     } finally {
