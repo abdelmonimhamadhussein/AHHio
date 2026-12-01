@@ -2,7 +2,6 @@ import { useState } from "react"
 import { useNavigate, Link, useSearchParams } from "react-router-dom"
 import { supabase } from "../../lib/supabase"
 import { PACKAGES } from "../../lib/Package"
-import { formatCurrency } from "../../lib/currency"
 
 export default function Register() {
   const [email, setEmail] = useState("")
@@ -82,7 +81,7 @@ export default function Register() {
           <p className="mb-2 text-sm font-semibold text-sky-800">الباقة المختارة</p>
           <p className="text-2xl font-extrabold text-[#007eaa]">{plan.name}</p>
           <p className="mt-2 text-base font-semibold text-gray-700">
-            {plan.price === 0 ? "مجاناً" : `${formatCurrency(plan.price)} / ${plan.durationDays} يوم`}
+            {plan.price === 0 ? "مجاناً" : `${plan.price / 1000} ألف جنيه / ${plan.durationDays} يوم`}
           </p>
         </div>
 
