@@ -21,7 +21,7 @@ export default function Plans() {
               {plan.price === 0 ? "مجاناً" : `${plan.price / 1000} ألف جنيه`}
               <small className="text-sm font-normal text-gray-500"> {plan.price === 0 ? "" : plan.durationDays === 365 ? "/ سنة" : "/ شهر"}</small>
             </p>
-            <p className="text-xs text-gray-500 mb-4">المدة: {plan.durationDays} يوم • {plan.max_products === 9999 ? "منتجات لا محدودة" : `${plan.max_products} منتج`}</p>
+            <p className="text-xs text-gray-500 mb-4">المدة: {plan.durationDays} يوم • {plan.max_products > 10000 ? "منتجات غير محدودة" : plan.max_products === 9999 ? "منتجات لا محدودة" : `${plan.max_products} منتج`}</p>
             <ul className="mb-6 space-y-3">{plan.features.map((f) => <li key={f}>✓ {f}</li>)}</ul>
             <Link to={`/register?plan=${plan.id}`} className="block rounded-lg bg-[#0EA5E9] p-3 text-center font-bold text-white hover:bg-[#0284C7]">ابدأ بهذه الباقة</Link>
           </article>
