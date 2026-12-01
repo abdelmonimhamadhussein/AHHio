@@ -4,25 +4,36 @@ AHHio is an Arabic, RTL marketplace built with React, Vite, and Supabase.
 
 ## Requirements
 
-- Node.js 20 or newer
+- Node.js 20.6 or newer
 - npm
 - A Supabase project
 
 ## Local development
 
-Create a `.env.local` file in the project root:
+Copy `.env.example` to `.env` and fill in the values for your services. Vite reads the
+`VITE_` settings for the website; keep service-role and WhatsApp credentials server-side
+and never add the `VITE_` prefix to them.
 
-```env
-VITE_SUPABASE_URL=https://your-project.supabase.co
-VITE_SUPABASE_ANON_KEY=your-supabase-anon-key
-```
-
-Use the Supabase anon/publishable key only. Never expose a service-role key in a `VITE_` variable.
+Use the Supabase anon/publishable key in `VITE_SUPABASE_ANON_KEY` only. Never expose a
+service-role key or WhatsApp token in a `VITE_` variable.
 
 ```bash
 npm install
 npm run dev
 ```
+
+## WhatsApp worker
+
+The WhatsApp worker sends queued order messages through the WhatsApp Cloud API. Configure
+`WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `REDIS_URL`, and `WHATSAPP_API_VERSION` in
+`.env`, then run it as a separate, continuously running process:
+
+```bash
+npm run worker:whatsapp
+```
+
+For Vercel, configure the server-only credentials in the project's environment settings.
+The worker itself must run on a host that supports a continuously running Node.js process.
 
 On Windows PowerShell, if package scripts are blocked, run the project with:
 
